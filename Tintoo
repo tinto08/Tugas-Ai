@@ -1,0 +1,121 @@
+import heapq # Mengimpor library heapq untuk implementasi antrian prioritas (Priority Queue)
+
+# Langkah 1: Mendefinisikan struktur Graf
+# Kita akan menggunakan dictionary untuk merepresentasikan graf.
+# Key adalah nama node, dan value adalah dictionary lain yang berisi
+# nilai heuristik ('h') dan daftar tetangganya.
+# Tetangga disimpan sebagai tuple (nama_node_tetangga, biaya).
+graph = {
+    'S': {'h': 7, 'neighbors': [('A', 1), ('D', 2)]},
+    'A': {'h': 9, 'neighbors': []},
+    'D': {'h': 5, 'neighbors': [('B', 1), ('E', 5)]},
+    'B': {'h': 4, 'neighbors': [('C', 2), ('E', 1)]},
+    'C': {'h': 2, 'neighbors': []},
+    'E': {'h': 3, 'neighbors': [('G', 3)]},
+    'G': {'h': 0, 'neighbors': []}
+}
+
+def a_star_search(graph, start_node, goal_node):
+    """
+    Fungsi untuk menjalankan algoritma pencarian A*.
+    
+    Args:
+        graph (dict): Representasi graf dalam bentuk dictionary.
+        start_node (str): Nama node awal.
+        goal_node (str): Nama node tujuan.
+        
+    Returns:
+        list: Daftar node yang merupakan jalur terpendek dari awal ke tujuan, 
+              atau None jika tidak ada jalur yang ditemukan.
+    """
+    
+    # Inisialisasi 'Open List' menggunakan priority queue (heapq).
+    # Menyimpan tuple (f_score, nama_node). heapq akan otomatis mengurutkan berdasarkan f_score.
+    open_list = [(graph[start_node]['h'], start_node)]
+    
+    # 'Closed Set' untuk menyimpan node yang sudah dieksplorasi. Menggunakan set agar pencarian cepat.
+    closed_set = set()
+    
+    # Dictionary untuk menyimpan parent dari setiap node dalam jalur terpendek.
+    # Berguna untuk merekonstruksi jalur pada akhirnya.
+    parent = {start_node: None}
+    
+    # Dictionary untuk menyimpan biaya 'g' (biaya aktual dari awal ke node).
+    # Diinisialisasi dengan nilai tak hingga untuk semua node.
+    g_score = {node: float('inf') for node in graph}
+    g_score[start_node] = 0 # Biaya dari awal ke awal adalah 0
+    
+    print("Langkah-langkah Pencarian A*:")
+    print("--------------------------------")
+    
+    # Loop utama algoritma, berjalan selama open_list tidak kosong
+    while open_list:
+        # 1. Ambil node dari open_list dengan nilai f terendah.
+        # heapq.heappop akan mengambil elemen terkecil dari heap.
+        f_score, current_node_name = heapq.heappop(open_list)
+        
+        # Jika node ini sudah pernah dieksplorasi dengan f_score yang lebih baik, lewati.
+        if current_node_name in closed_set:
+            continue
+            
+        print(f"Pilih Node: {current_node_name} (f={f_score}, g={g_score[current_node_name]}, h={graph[current_node_name]['h']})")
+        
+        # 2. Cek apakah node saat ini adalah tujuan.
+        if current_node_name == goal_node:
+            print("\nJalur Optimal Ditemukan!")
+            # Rekonstruksi jalur dari tujuan kembali ke awal
+            path = []
+            current = goal_node
+            while current is not None:
+                path.append(current)
+                current = parent[current]
+            return path[::-1] # Kembalikan jalur yang sudah dibalik (dari awal ke tujuan)
+            
+        # 3. Pindahkan node saat ini ke closed_set.
+        closed_set.add(current_node_name)
+        
+        # 4. Periksa semua tetangga dari node saat ini.
+        for neighbor_name, cost in graph[current_node_name]['neighbors']:
+            # Hitung g_score sementara untuk tetangga ini
+            tentative_g_score = g_score[current_node_name] + cost
+            
+            # Cek apakah jalur baru ini lebih baik dari jalur sebelumnya yang tercatat
+            if tentative_g_score < g_score[neighbor_name]:
+                # Jika lebih baik, update informasinya
+                parent[neighbor_name] = current_node_name # Update parent
+                g_score[neighbor_name] = tentative_g_score # Update g_score
+                
+                # Hitung f_score baru dan tambahkan ke open_list
+                new_f_score = tentative_g_score + graph[neighbor_name]['h']
+                heapq.heappush(open_list, (new_f_score, neighbor_name))
+                
+                print(f"  -> Update tetangga {neighbor_name}: g={g_score[neighbor_name]}, f={new_f_score}")
+        print("--------------------------------")
+        
+    # Jika loop selesai tapi tujuan tidak tercapai, berarti tidak ada jalur
+    return None
+
+# --- Bagian Utama Program ---
+if __name__ == "__main__":
+    start = 'S'  # Node awal
+    goal = 'G'   # Node tujuan
+    
+    # Panggil fungsi pencarian A*
+    path = a_star_search(graph, start, goal)
+    
+    # Cetak hasil
+    if path:
+        total_cost = 0
+        # Menghitung total biaya dari jalur yang ditemukan
+        for i in range(len(path) - 1):
+            node_from = path[i]
+            node_to = path[i+1]
+            for neighbor, cost in graph[node_from]['neighbors']:
+                if neighbor == node_to:
+                    total_cost += cost
+                    break
+                    
+        print(f"Jalur: {' -> '.join(path)}")
+        print(f"Total Biaya: {total_cost}")
+    else:
+        print(f"Jalur dari {start} ke {goal} tidak ditemukan.")
